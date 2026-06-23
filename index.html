@@ -651,6 +651,18 @@ body{
 
 <div class="toast" id="toast"></div>
 
+<!-- 大陸消費明細匯入橫幅 -->
+<div id="import-banner" style="display:none;position:fixed;bottom:0;left:50%;transform:translateX(-50%);max-width:480px;width:100%;z-index:500;background:linear-gradient(135deg,#fff8e1,#fff3cd);border-top:2px solid #f0c040;padding:12px 16px 28px;align-items:center;gap:12px;box-shadow:0 -4px 20px rgba(0,0,0,.12);">
+  <div style="flex:1;">
+    <div style="font-size:12px;font-weight:700;color:#7a5800;margin-bottom:2px;">📦 偵測到大陸消費明細（2026/05–06）</div>
+    <div style="font-size:11px;color:#a07020;">共 20 筆進貨成本，總計台幣 37,379 元，可一鍵匯入</div>
+  </div>
+  <div style="display:flex;gap:8px;flex-shrink:0;">
+    <button onclick="importExpenseData()" style="background:linear-gradient(135deg,#f0c040,#e0a020);border:none;border-radius:20px;padding:10px 18px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;color:#3d2800;white-space:nowrap;box-shadow:0 2px 8px rgba(224,160,32,.4);">一鍵匯入</button>
+    <button onclick="document.getElementById('import-banner').style.display='none'" style="background:none;border:1.5px solid #d0a840;border-radius:20px;padding:10px 12px;font-size:12px;cursor:pointer;font-family:inherit;color:#7a5800;">略過</button>
+  </div>
+</div>
+
 <!-- HOME FAB -->
 <button class="home-fab" id="home-fab" onclick="showPage('calendar')" title="回首頁">🏠</button>
 
@@ -1569,8 +1581,58 @@ function enterApp(){
   }, 400);
 }
 
+/* ══ 大陸消費明細匯入資料 ══ */
+const IMPORT_RECORDS = [
+  {"id":1748649600000,"date":"2026-05-11","type":"expense","desc":"微信/拼多多","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":114.38,"amount":527,"rate":4.61,"note":""},
+  {"id":1748649601000,"date":"2026-05-12","type":"expense","desc":"淘寶 Taobao","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":141.0,"amount":651,"rate":4.62,"note":""},
+  {"id":1748649602000,"date":"2026-05-13","type":"expense","desc":"微信/拼多多","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":14.91,"amount":69,"rate":4.63,"note":""},
+  {"id":1748649603000,"date":"2026-05-15","type":"expense","desc":"微信/拼多多","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":23.64,"amount":110,"rate":4.65,"note":""},
+  {"id":1748649604000,"date":"2026-05-16","type":"expense","desc":"微信/拼多多","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":55.36,"amount":256,"rate":4.62,"note":""},
+  {"id":1748649605000,"date":"2026-05-17","type":"expense","desc":"微信/拼多多、淘寶 Taobao","items":[{"player":"","name":"微信/拼多多","qty":1},{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":132.1,"amount":613,"rate":4.64,"note":""},
+  {"id":1748649606000,"date":"2026-05-22","type":"expense","desc":"微信/拼多多","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":188.0,"amount":874,"rate":4.65,"note":"含退款 -73 元"},
+  {"id":1748649607000,"date":"2026-05-23","type":"expense","desc":"微信/拼多多、淘寶 Taobao","items":[{"player":"","name":"微信/拼多多","qty":1},{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":83.28,"amount":386,"rate":4.63,"note":"含退款 -155 元"},
+  {"id":1748649608000,"date":"2026-05-24","type":"expense","desc":"淘寶 Taobao","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":128.0,"amount":592,"rate":4.62,"note":""},
+  {"id":1748649609000,"date":"2026-05-25","type":"expense","desc":"微信/拼多多","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":1.3,"amount":6,"rate":4.62,"note":""},
+  {"id":1748649610000,"date":"2026-05-26","type":"expense","desc":"微信/拼多多、淘寶 Taobao","items":[{"player":"","name":"微信/拼多多","qty":1},{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":104.28,"amount":482,"rate":4.62,"note":""},
+  {"id":1748649611000,"date":"2026-05-27","type":"expense","desc":"京東 JD、微信/拼多多、淘寶 Taobao","items":[{"player":"","name":"京東 JD","qty":1},{"player":"","name":"微信/拼多多","qty":1},{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":841.94,"amount":3905,"rate":4.64,"note":""},
+  {"id":1748649612000,"date":"2026-05-28","type":"expense","desc":"淘寶 Taobao","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":36.4,"amount":169,"rate":4.64,"note":""},
+  {"id":1748649613000,"date":"2026-05-30","type":"expense","desc":"微信/拼多多、淘寶 Taobao","items":[{"player":"","name":"微信/拼多多","qty":1},{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":179.88,"amount":833,"rate":4.63,"note":""},
+  {"id":1748649614000,"date":"2026-05-31","type":"expense","desc":"淘寶 Taobao","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":1348.63,"amount":6258,"rate":4.64,"note":""},
+  {"id":1748649615000,"date":"2026-06-01","type":"expense","desc":"京東 JD、微信/拼多多、淘寶 Taobao","items":[{"player":"","name":"京東 JD","qty":1},{"player":"","name":"微信/拼多多","qty":1},{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":3229.94,"amount":14987,"rate":4.64,"note":""},
+  {"id":1748649616000,"date":"2026-06-02","type":"expense","desc":"微信/拼多多、淘寶 Taobao","items":[{"player":"","name":"微信/拼多多","qty":1},{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":76.78,"amount":356,"rate":4.64,"note":"含退款 -88 元"},
+  {"id":1748649618000,"date":"2026-06-04","type":"expense","desc":"微信/拼多多、淘寶 Taobao","items":[{"player":"","name":"微信/拼多多","qty":1},{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":573.95,"amount":2668,"rate":4.65,"note":"含退款 -211 元"},
+  {"id":1748649619000,"date":"2026-06-07","type":"expense","desc":"京東 JD、淘寶 Taobao","items":[{"player":"","name":"京東 JD","qty":1},{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":899.17,"amount":4333,"rate":4.82,"note":"含手續費 ¥140"},
+  {"id":1748649620000,"date":"2026-06-08","type":"expense","desc":"微信/拼多多","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":7.68,"amount":40,"rate":5.21,"note":"含手續費"}
+];
+
+function importExpenseData(){
+  const existing = new Set(records.map(r=>r.id));
+  let added = 0;
+  IMPORT_RECORDS.forEach(r=>{
+    if(!existing.has(r.id)){
+      records.push(r);
+      added++;
+    }
+  });
+  saveData();
+  showToast(`✅ 已匯入 ${added} 筆大陸進貨成本！`);
+  renderCalendar();
+  // hide the import banner
+  const banner = document.getElementById('import-banner');
+  if(banner) banner.style.display='none';
+}
+
 /* ══ INIT ══ */
 loadData();initCalendar();
+
+// Show import banner if none of our import records exist yet
+setTimeout(()=>{
+  const hasImport = records.some(r=>r.id===1748649600000);
+  if(!hasImport){
+    const banner = document.getElementById('import-banner');
+    if(banner) banner.style.display='flex';
+  }
+}, 100);
 </script>
 </body>
 </html>
