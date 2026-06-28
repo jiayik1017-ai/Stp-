@@ -421,16 +421,27 @@ body{
     <div class="cal-title" id="cal-title"></div>
     <button class="cal-nav-btn" onclick="changeMonth(1)">›</button>
   </div>
-  <div class="cal-weekdays">
-    <div class="cal-weekday">日</div><div class="cal-weekday">一</div>
-    <div class="cal-weekday">二</div><div class="cal-weekday">三</div>
-    <div class="cal-weekday">四</div><div class="cal-weekday">五</div>
-    <div class="cal-weekday">六</div>
+  <!-- 月曆搜尋列 -->
+  <div id="cal-search-wrap" style="position:relative;margin-bottom:10px;">
+    <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:14px;pointer-events:none;opacity:.5;">🔍</span>
+    <input id="cal-search-input" type="text" placeholder="搜尋品項、備註、來源…" oninput="onCalSearch()"
+      style="width:100%;border:1.5px solid var(--beige);border-radius:50px;padding:9px 36px 9px 38px;font-size:13px;font-family:inherit;background:var(--white);color:var(--espresso);outline:none;transition:border-color .15s;box-sizing:border-box;">
+    <button id="cal-search-clear" onclick="clearCalSearch()" style="display:none;position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:15px;cursor:pointer;opacity:.4;padding:2px;">✕</button>
   </div>
-  <div class="cal-grid" id="cal-grid"></div>
-  <div class="record-panel">
-    <div class="record-panel-title" id="record-panel-title">選擇日期查看紀錄</div>
-    <div id="record-panel-content"><div class="record-empty">點擊日期查看收支紀錄</div></div>
+  <!-- 搜尋結果面板（搜尋時顯示，否則顯示月曆） -->
+  <div id="cal-search-results" style="display:none;"></div>
+  <div id="cal-normal-view">
+    <div class="cal-weekdays">
+      <div class="cal-weekday">日</div><div class="cal-weekday">一</div>
+      <div class="cal-weekday">二</div><div class="cal-weekday">三</div>
+      <div class="cal-weekday">四</div><div class="cal-weekday">五</div>
+      <div class="cal-weekday">六</div>
+    </div>
+    <div class="cal-grid" id="cal-grid"></div>
+    <div class="record-panel">
+      <div class="record-panel-title" id="record-panel-title">選擇日期查看紀錄</div>
+      <div id="record-panel-content"><div class="record-empty">點擊日期查看收支紀錄</div></div>
+    </div>
   </div>
 </div>
 
@@ -568,11 +579,19 @@ body{
     <div class="pnl-total-val" id="report-pnl-total">$0</div>
   </div>
   <div class="summary-grid">
-    <div class="summary-card income"><div class="summary-label">收入</div><div class="summary-amount" id="report-income">$0</div></div>
-    <div class="summary-card expense"><div class="summary-label">進貨成本</div><div class="summary-amount" id="report-expense">$0</div></div>
+    <div class="summary-card income" onclick="showReportDetail('income')" style="cursor:pointer;transition:opacity .15s;" onmouseover="this.style.opacity='.85'" onmouseout="this.style.opacity='1'">
+      <div class="summary-label">收入 <span style="font-size:10px;opacity:.6;">（點擊看明細）</span></div>
+      <div class="summary-amount" id="report-income">$0</div>
+    </div>
+    <div class="summary-card expense" onclick="showReportDetail('expense')" style="cursor:pointer;transition:opacity .15s;" onmouseover="this.style.opacity='.85'" onmouseout="this.style.opacity='1'">
+      <div class="summary-label">進貨成本 <span style="font-size:10px;opacity:.6;">（點擊看明細）</span></div>
+      <div class="summary-amount" id="report-expense">$0</div>
+    </div>
     <div class="summary-card balance"><div class="summary-label">毛利</div><div class="summary-amount" id="report-balance">$0</div></div>
   </div>
   <div id="report-product-pnl"></div>
+  <!-- 商品總收益 -->
+  <div id="report-product-revenue"></div>
   <div class="bar-chart-title">近 6 個月趨勢</div>
   <div id="bar-chart-content"></div>
 </div>
@@ -649,13 +668,25 @@ body{
   </div>
 </div>
 
+<!-- 報表明細 Modal -->
+<div class="modal-overlay" id="report-detail-overlay" onclick="if(event.target===this)closeReportDetail()">
+  <div class="modal-sheet" style="max-height:82vh;display:flex;flex-direction:column;padding-bottom:28px;">
+    <div class="modal-handle"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding:0 2px;">
+      <div style="font-size:15px;font-weight:700;color:var(--espresso);" id="report-detail-title">明細</div>
+      <button onclick="closeReportDetail()" style="background:var(--cream2);border:none;border-radius:var(--rx);width:30px;height:30px;font-size:16px;cursor:pointer;font-family:inherit;color:var(--espresso-light);">✕</button>
+    </div>
+    <div id="report-detail-content" style="overflow-y:auto;flex:1;"></div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <!-- 大陸消費明細匯入橫幅 -->
-<div id="import-banner" style="display:none;position:fixed;bottom:0;left:50%;transform:translateX(-50%);max-width:480px;width:100%;z-index:500;background:linear-gradient(135deg,#fff8e1,#fff3cd);border-top:2px solid #f0c040;padding:12px 16px 28px;align-items:center;gap:12px;box-shadow:0 -4px 20px rgba(0,0,0,.12);">
+<div id="import-banner" style="display:none;position:fixed;bottom:0;left:50%;transform:translateX(-50%);max-width:480px;width:100%;z-index:500;background:linear-gradient(135deg,#fff8e1,#fff3cd);border-top:2px solid #f0c040;padding:12px 16px 28px;display:none;align-items:center;gap:12px;box-shadow:0 -4px 20px rgba(0,0,0,.12);">
   <div style="flex:1;">
     <div style="font-size:12px;font-weight:700;color:#7a5800;margin-bottom:2px;">📦 偵測到大陸消費明細（2026/05–06）</div>
-    <div style="font-size:11px;color:#a07020;">共 20 筆進貨成本，總計台幣 37,379 元，可一鍵匯入</div>
+    <div style="font-size:11px;color:#a07020;">共 56 筆逐條進貨成本，可一鍵全部匯入</div>
   </div>
   <div style="display:flex;gap:8px;flex-shrink:0;">
     <button onclick="importExpenseData()" style="background:linear-gradient(135deg,#f0c040,#e0a020);border:none;border-radius:20px;padding:10px 18px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;color:#3d2800;white-space:nowrap;box-shadow:0 2px 8px rgba(224,160,32,.4);">一鍵匯入</button>
@@ -1581,58 +1612,249 @@ function enterApp(){
   }, 400);
 }
 
-/* ══ 大陸消費明細匯入資料 ══ */
+/* ══ 月曆搜尋 ══ */
+let calSearchQuery = '';
+function onCalSearch(){
+  const inp = document.getElementById('cal-search-input');
+  calSearchQuery = inp.value.trim();
+  const clearBtn = document.getElementById('cal-search-clear');
+  clearBtn.style.display = calSearchQuery ? 'block' : 'none';
+  if(calSearchQuery){
+    document.getElementById('cal-normal-view').style.display = 'none';
+    document.getElementById('cal-search-results').style.display = 'block';
+    renderCalSearchResults();
+  } else {
+    clearCalSearch();
+  }
+}
+function clearCalSearch(){
+  calSearchQuery = '';
+  document.getElementById('cal-search-input').value = '';
+  document.getElementById('cal-search-clear').style.display = 'none';
+  document.getElementById('cal-search-results').style.display = 'none';
+  document.getElementById('cal-normal-view').style.display = 'block';
+}
+function renderCalSearchResults(){
+  const q = calSearchQuery.toLowerCase();
+  const matched = records.filter(r=>{
+    const fields = [r.desc||'', r.note||'', r.date||'',
+      ...(r.sources||[]).map(s=>s.src+' '+(s.name||'')),
+      ...(r.items||[]).map(i=>(i.player||'')+' '+(i.name||''))];
+    return fields.some(f=>f.toLowerCase().includes(q));
+  }).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+
+  const container = document.getElementById('cal-search-results');
+  if(!matched.length){
+    container.innerHTML=`<div class="record-empty" style="margin-top:24px;">🔍 找不到「${escHtml(calSearchQuery)}」的紀錄</div>`;
+    return;
+  }
+  const totalInc = matched.filter(r=>r.type==='income').reduce((s,r)=>s+Number(r.amount),0);
+  const totalExp = matched.filter(r=>r.type==='expense').reduce((s,r)=>s+Number(r.amount),0);
+  const pnl = totalInc - totalExp;
+  let html = `<div style="background:var(--cream2);border-radius:var(--rs);padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">
+    <span style="font-size:12px;color:var(--espresso-light);">找到 ${matched.length} 筆結果</span>
+    <span style="font-size:14px;font-weight:700;color:${pnl>=0?'var(--income-text)':'var(--expense-text)'};">${pnl>=0?'+':''}$${pnl.toLocaleString()}</span>
+  </div>`;
+  // Group by date
+  const byDate = {};
+  matched.forEach(r=>{ if(!byDate[r.date]) byDate[r.date]=[]; byDate[r.date].push(r); });
+  Object.keys(byDate).sort((a,b)=>b.localeCompare(a)).forEach(ds=>{
+    const dr = byDate[ds];
+    const [y,m,d] = ds.split('-');
+    const dInc = dr.filter(r=>r.type==='income').reduce((s,r)=>s+Number(r.amount),0);
+    const dExp = dr.filter(r=>r.type==='expense').reduce((s,r)=>s+Number(r.amount),0);
+    const dPnl = dInc-dExp;
+    html += `<div style="background:var(--white);border-radius:var(--r);border:1px solid var(--beige);overflow:hidden;margin-bottom:8px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 14px;background:var(--cream2);font-size:11px;">
+        <span style="color:var(--espresso-light);font-weight:500;">${parseInt(m)}/${parseInt(d)}</span>
+        <span style="font-weight:700;color:${dPnl>=0?'var(--income-text)':'var(--expense-text)'};">${dPnl>=0?'+':''}$${dPnl.toLocaleString()}</span>
+      </div>`;
+    dr.forEach(r=>{ html += recordItemHTML(r, true); });
+    html += '</div>';
+  });
+  container.innerHTML = html;
+}
+
+/* ══ 報表明細 ══ */
+let reportDetailType = '';
+function showReportDetail(type){
+  reportDetailType = type;
+  const overlay = document.getElementById('report-detail-overlay');
+  overlay.classList.add('show');
+  const title = document.getElementById('report-detail-title');
+  title.textContent = type==='income' ? '💰 收入明細' : '📦 進貨成本明細';
+  renderReportDetail();
+}
+function closeReportDetail(){
+  document.getElementById('report-detail-overlay').classList.remove('show');
+}
+function renderReportDetail(){
+  const now = new Date(); let f = records;
+  if(reportPeriod==='month'){const y=now.getFullYear(),m=String(now.getMonth()+1).padStart(2,'0');f=records.filter(r=>r.date.startsWith(`${y}-${m}`));}
+  else if(reportPeriod==='3month'){const c=new Date(now.getFullYear(),now.getMonth()-2,1);f=records.filter(r=>new Date(r.date)>=c);}
+  else if(reportPeriod==='year'){f=records.filter(r=>r.date.startsWith(String(now.getFullYear())));}
+  const filtered = f.filter(r=>r.type===reportDetailType).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  const container = document.getElementById('report-detail-content');
+  if(!filtered.length){ container.innerHTML='<div class="record-empty">這段期間沒有紀錄</div>'; return; }
+  const total = filtered.reduce((s,r)=>s+Number(r.amount),0);
+  let html = `<div style="background:${reportDetailType==='income'?'var(--income-bg)':'var(--expense-bg)'};border-radius:var(--rs);padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">
+    <span style="font-size:12px;color:${reportDetailType==='income'?'var(--income-text)':'var(--expense-text)'};opacity:.75;">共 ${filtered.length} 筆</span>
+    <span style="font-size:16px;font-weight:700;color:${reportDetailType==='income'?'var(--income-text)':'var(--expense-text)'};">${reportDetailType==='income'?'+':'-'}$${total.toLocaleString()}</span>
+  </div>`;
+  // Group by date
+  const byDate = {};
+  filtered.forEach(r=>{ if(!byDate[r.date]) byDate[r.date]=[]; byDate[r.date].push(r); });
+  Object.keys(byDate).sort((a,b)=>b.localeCompare(a)).forEach(ds=>{
+    const dr = byDate[ds]; const [y,m,d] = ds.split('-');
+    const dTotal = dr.reduce((s,r)=>s+Number(r.amount),0);
+    html += `<div style="background:var(--white);border-radius:var(--r);border:1px solid var(--beige);overflow:hidden;margin-bottom:8px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:5px 12px;background:var(--cream2);font-size:11px;">
+        <span style="color:var(--espresso-light);font-weight:500;">${parseInt(m)}/${parseInt(d)}</span>
+        <span style="font-weight:700;color:${reportDetailType==='income'?'var(--income-text)':'var(--expense-text)'};">${reportDetailType==='income'?'+':'-'}$${dTotal.toLocaleString()}</span>
+      </div>`;
+    dr.forEach(r=>{ html += recordItemHTML(r, true); });
+    html += '</div>';
+  });
+  container.innerHTML = html;
+}
+
+/* ══ 商品總收益 ══ */
+function renderProductRevenue(filteredRecs){
+  const prodMap = {};
+  filteredRecs.forEach(r=>{
+    if(r.type==='income' && r.items && r.items.length){
+      r.items.forEach(item=>{
+        const key = (item.player ? item.player+' ' : '') + item.name;
+        if(!key.trim()) return;
+        if(!prodMap[key]) prodMap[key]={inc:0,exp:0,qty:0};
+        prodMap[key].inc += (item.price||0)*(item.qty||1);
+        prodMap[key].qty += (item.qty||1);
+      });
+    }
+    if(r.type==='expense' && r.items && r.items.length){
+      const perItem = Number(r.amount)/(r.items.length||1);
+      r.items.forEach(item=>{
+        const key = (item.player ? item.player+' ' : '') + item.name;
+        if(!key.trim()) return;
+        if(!prodMap[key]) prodMap[key]={inc:0,exp:0,qty:0};
+        prodMap[key].exp += perItem*(item.qty||1);
+      });
+    }
+  });
+  const entries = Object.entries(prodMap)
+    .map(([name,v])=>({name,inc:Math.round(v.inc),exp:Math.round(v.exp),pnl:Math.round(v.inc-v.exp),qty:v.qty}))
+    .filter(v=>v.inc>0||v.exp>0)
+    .sort((a,b)=>b.pnl-a.pnl);
+  if(!entries.length){ document.getElementById('report-product-revenue').innerHTML=''; return; }
+  let html = `<div style="background:var(--white);border-radius:var(--r);border:1px solid var(--beige);padding:14px;margin-bottom:14px;">
+    <div style="font-size:13px;font-weight:700;color:var(--espresso);margin-bottom:12px;">🏷️ 各商品總收益</div>
+    <div style="display:grid;grid-template-columns:1fr auto auto auto;gap:2px 10px;align-items:center;font-size:11px;color:var(--espresso-light);font-weight:600;padding-bottom:6px;border-bottom:1px solid var(--beige);margin-bottom:6px;">
+      <span>商品</span><span style="text-align:right;">收入</span><span style="text-align:right;">成本</span><span style="text-align:right;">毛利</span>
+    </div>`;
+  entries.forEach(v=>{
+    const cls = v.pnl>0?'var(--income-text)':v.pnl<0?'var(--expense-text)':'var(--espresso-light)';
+    html += `<div style="display:grid;grid-template-columns:1fr auto auto auto;gap:2px 10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--cream2);font-size:12px;" onclick="showProductDetail('${escHtml(v.name)}')" style="cursor:pointer">
+      <span style="font-weight:500;color:var(--espresso);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(v.name)}</span>
+      <span style="text-align:right;color:var(--income-text);font-weight:600;">$${v.inc.toLocaleString()}</span>
+      <span style="text-align:right;color:var(--expense-text);font-weight:600;">$${v.exp.toLocaleString()}</span>
+      <span style="text-align:right;font-weight:700;color:${cls};">${v.pnl>=0?'+':''}$${v.pnl.toLocaleString()}</span>
+    </div>`;
+  });
+  // Total row
+  const totInc = entries.reduce((s,v)=>s+v.inc,0);
+  const totExp = entries.reduce((s,v)=>s+v.exp,0);
+  const totPnl = totInc-totExp;
+  const totCls = totPnl>=0?'var(--income-text)':'var(--expense-text)';
+  html += `<div style="display:grid;grid-template-columns:1fr auto auto auto;gap:2px 10px;align-items:center;padding:8px 0 0;font-size:12px;font-weight:700;border-top:2px solid var(--beige);margin-top:4px;">
+    <span style="color:var(--espresso);">合計</span>
+    <span style="text-align:right;color:var(--income-text);">$${totInc.toLocaleString()}</span>
+    <span style="text-align:right;color:var(--expense-text);">$${totExp.toLocaleString()}</span>
+    <span style="text-align:right;color:${totCls};">${totPnl>=0?'+':''}$${totPnl.toLocaleString()}</span>
+  </div></div>`;
+  document.getElementById('report-product-revenue').innerHTML = html;
+}
+
+/* ══ 大陸消費明細（逐筆）══ */
 const IMPORT_RECORDS = [
-  {"id":1748649600000,"date":"2026-05-11","type":"expense","desc":"微信/拼多多","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":114.38,"amount":527,"rate":4.61,"note":""},
-  {"id":1748649601000,"date":"2026-05-12","type":"expense","desc":"淘寶 Taobao","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":141.0,"amount":651,"rate":4.62,"note":""},
-  {"id":1748649602000,"date":"2026-05-13","type":"expense","desc":"微信/拼多多","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":14.91,"amount":69,"rate":4.63,"note":""},
-  {"id":1748649603000,"date":"2026-05-15","type":"expense","desc":"微信/拼多多","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":23.64,"amount":110,"rate":4.65,"note":""},
-  {"id":1748649604000,"date":"2026-05-16","type":"expense","desc":"微信/拼多多","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":55.36,"amount":256,"rate":4.62,"note":""},
-  {"id":1748649605000,"date":"2026-05-17","type":"expense","desc":"微信/拼多多、淘寶 Taobao","items":[{"player":"","name":"微信/拼多多","qty":1},{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":132.1,"amount":613,"rate":4.64,"note":""},
-  {"id":1748649606000,"date":"2026-05-22","type":"expense","desc":"微信/拼多多","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":188.0,"amount":874,"rate":4.65,"note":"含退款 -73 元"},
-  {"id":1748649607000,"date":"2026-05-23","type":"expense","desc":"微信/拼多多、淘寶 Taobao","items":[{"player":"","name":"微信/拼多多","qty":1},{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":83.28,"amount":386,"rate":4.63,"note":"含退款 -155 元"},
-  {"id":1748649608000,"date":"2026-05-24","type":"expense","desc":"淘寶 Taobao","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":128.0,"amount":592,"rate":4.62,"note":""},
-  {"id":1748649609000,"date":"2026-05-25","type":"expense","desc":"微信/拼多多","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":1.3,"amount":6,"rate":4.62,"note":""},
-  {"id":1748649610000,"date":"2026-05-26","type":"expense","desc":"微信/拼多多、淘寶 Taobao","items":[{"player":"","name":"微信/拼多多","qty":1},{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":104.28,"amount":482,"rate":4.62,"note":""},
-  {"id":1748649611000,"date":"2026-05-27","type":"expense","desc":"京東 JD、微信/拼多多、淘寶 Taobao","items":[{"player":"","name":"京東 JD","qty":1},{"player":"","name":"微信/拼多多","qty":1},{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":841.94,"amount":3905,"rate":4.64,"note":""},
-  {"id":1748649612000,"date":"2026-05-28","type":"expense","desc":"淘寶 Taobao","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":36.4,"amount":169,"rate":4.64,"note":""},
-  {"id":1748649613000,"date":"2026-05-30","type":"expense","desc":"微信/拼多多、淘寶 Taobao","items":[{"player":"","name":"微信/拼多多","qty":1},{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":179.88,"amount":833,"rate":4.63,"note":""},
-  {"id":1748649614000,"date":"2026-05-31","type":"expense","desc":"淘寶 Taobao","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":1348.63,"amount":6258,"rate":4.64,"note":""},
-  {"id":1748649615000,"date":"2026-06-01","type":"expense","desc":"京東 JD、微信/拼多多、淘寶 Taobao","items":[{"player":"","name":"京東 JD","qty":1},{"player":"","name":"微信/拼多多","qty":1},{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":3229.94,"amount":14987,"rate":4.64,"note":""},
-  {"id":1748649616000,"date":"2026-06-02","type":"expense","desc":"微信/拼多多、淘寶 Taobao","items":[{"player":"","name":"微信/拼多多","qty":1},{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":76.78,"amount":356,"rate":4.64,"note":"含退款 -88 元"},
-  {"id":1748649618000,"date":"2026-06-04","type":"expense","desc":"微信/拼多多、淘寶 Taobao","items":[{"player":"","name":"微信/拼多多","qty":1},{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":573.95,"amount":2668,"rate":4.65,"note":"含退款 -211 元"},
-  {"id":1748649619000,"date":"2026-06-07","type":"expense","desc":"京東 JD、淘寶 Taobao","items":[{"player":"","name":"京東 JD","qty":1},{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":899.17,"amount":4333,"rate":4.82,"note":"含手續費 ¥140"},
-  {"id":1748649620000,"date":"2026-06-08","type":"expense","desc":"微信/拼多多","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":7.68,"amount":40,"rate":5.21,"note":"含手續費"}
+  {"id":1748649600000,"date":"2026-05-11","type":"expense","desc":"微信/拼多多 ¥114.38","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":114.38,"amount":527,"rate":4.61,"note":""},
+  {"id":1748649601000,"date":"2026-05-12","type":"expense","desc":"淘寶 Taobao ¥50","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":50,"amount":231,"rate":4.62,"note":""},
+  {"id":1748649602000,"date":"2026-05-12","type":"expense","desc":"淘寶 Taobao ¥91","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":91,"amount":420,"rate":4.62,"note":""},
+  {"id":1748649603000,"date":"2026-05-13","type":"expense","desc":"微信/拼多多 ¥14.91","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":14.91,"amount":69,"rate":4.63,"note":""},
+  {"id":1748649604000,"date":"2026-05-15","type":"expense","desc":"微信/拼多多 ¥3.14","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":3.14,"amount":15,"rate":4.78,"note":""},
+  {"id":1748649605000,"date":"2026-05-15","type":"expense","desc":"微信/拼多多 ¥20.5","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":20.5,"amount":95,"rate":4.63,"note":""},
+  {"id":1748649606000,"date":"2026-05-16","type":"expense","desc":"微信/拼多多 ¥45.56","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":45.56,"amount":211,"rate":4.63,"note":""},
+  {"id":1748649607000,"date":"2026-05-16","type":"expense","desc":"微信/拼多多 ¥9.8","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":9.8,"amount":45,"rate":4.59,"note":""},
+  {"id":1748649608000,"date":"2026-05-17","type":"expense","desc":"淘寶 Taobao ¥94.5","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":94.5,"amount":439,"rate":4.65,"note":""},
+  {"id":1748649609000,"date":"2026-05-17","type":"expense","desc":"淘寶 Taobao ¥18.8","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":18.8,"amount":87,"rate":4.63,"note":""},
+  {"id":1748649610000,"date":"2026-05-17","type":"expense","desc":"微信/拼多多 ¥18.8","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":18.8,"amount":87,"rate":4.63,"note":""},
+  {"id":1748649611000,"date":"2026-05-22","type":"expense","desc":"微信/拼多多 ¥188","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":188,"amount":874,"rate":4.65,"note":"含退款 -73 元"},
+  {"id":1748649612000,"date":"2026-05-23","type":"expense","desc":"淘寶 Taobao ¥41","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":41,"amount":190,"rate":4.63,"note":""},
+  {"id":1748649613000,"date":"2026-05-23","type":"expense","desc":"淘寶 Taobao ¥33.5","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":33.5,"amount":155,"rate":4.63,"note":"含退款 -155 元"},
+  {"id":1748649614000,"date":"2026-05-23","type":"expense","desc":"微信/拼多多 ¥8.78","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":8.78,"amount":41,"rate":4.67,"note":""},
+  {"id":1748649615000,"date":"2026-05-24","type":"expense","desc":"淘寶 Taobao ¥128","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":128,"amount":592,"rate":4.63,"note":""},
+  {"id":1748649616000,"date":"2026-05-25","type":"expense","desc":"微信/拼多多 ¥1.3","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":1.3,"amount":6,"rate":4.62,"note":""},
+  {"id":1748649617000,"date":"2026-05-26","type":"expense","desc":"淘寶 Taobao ¥100","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":100,"amount":463,"rate":4.63,"note":""},
+  {"id":1748649618000,"date":"2026-05-26","type":"expense","desc":"微信/拼多多 ¥3.99","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":3.99,"amount":18,"rate":4.51,"note":""},
+  {"id":1748649619000,"date":"2026-05-26","type":"expense","desc":"微信/拼多多 ¥0.29","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":0.29,"amount":1,"rate":3.45,"note":""},
+  {"id":1748649620000,"date":"2026-05-27","type":"expense","desc":"淘寶 Taobao ¥120","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":120,"amount":557,"rate":4.64,"note":""},
+  {"id":1748649621000,"date":"2026-05-27","type":"expense","desc":"京東 JD ¥718.64","items":[{"player":"","name":"京東 JD","qty":1}],"rmb":718.64,"amount":3333,"rate":4.64,"note":""},
+  {"id":1748649622000,"date":"2026-05-27","type":"expense","desc":"微信/拼多多 ¥3.3","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":3.3,"amount":15,"rate":4.55,"note":""},
+  {"id":1748649623000,"date":"2026-05-28","type":"expense","desc":"淘寶 Taobao ¥36.4","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":36.4,"amount":169,"rate":4.64,"note":""},
+  {"id":1748649624000,"date":"2026-05-30","type":"expense","desc":"淘寶 Taobao ¥81","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":81,"amount":376,"rate":4.64,"note":""},
+  {"id":1748649625000,"date":"2026-05-30","type":"expense","desc":"微信/拼多多 ¥2.46","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":2.46,"amount":11,"rate":4.47,"note":""},
+  {"id":1748649626000,"date":"2026-05-30","type":"expense","desc":"微信/拼多多 ¥70.92","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":70.92,"amount":328,"rate":4.63,"note":""},
+  {"id":1748649627000,"date":"2026-05-30","type":"expense","desc":"微信/拼多多 ¥5.67","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":5.67,"amount":26,"rate":4.59,"note":""},
+  {"id":1748649628000,"date":"2026-05-30","type":"expense","desc":"微信/拼多多 ¥4.95","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":4.95,"amount":23,"rate":4.65,"note":""},
+  {"id":1748649629000,"date":"2026-05-30","type":"expense","desc":"微信/拼多多 ¥14.88","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":14.88,"amount":69,"rate":4.64,"note":""},
+  {"id":1748649630000,"date":"2026-05-31","type":"expense","desc":"淘寶 Taobao ¥7.57","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":7.57,"amount":35,"rate":4.62,"note":""},
+  {"id":1748649631000,"date":"2026-05-31","type":"expense","desc":"淘寶 Taobao ¥526.33","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":526.33,"amount":2442,"rate":4.64,"note":""},
+  {"id":1748649632000,"date":"2026-05-31","type":"expense","desc":"淘寶 Taobao ¥547.96","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":547.96,"amount":2543,"rate":4.64,"note":""},
+  {"id":1748649633000,"date":"2026-05-31","type":"expense","desc":"淘寶 Taobao ¥266.77","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":266.77,"amount":1238,"rate":4.64,"note":""},
+  {"id":1748649634000,"date":"2026-06-01","type":"expense","desc":"淘寶 Taobao ¥544.87","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":544.87,"amount":2528,"rate":4.64,"note":""},
+  {"id":1748649635000,"date":"2026-06-01","type":"expense","desc":"淘寶 Taobao ¥200","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":200,"amount":928,"rate":4.64,"note":""},
+  {"id":1748649636000,"date":"2026-06-01","type":"expense","desc":"淘寶 Taobao ¥396.55","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":396.55,"amount":1840,"rate":4.64,"note":""},
+  {"id":1748649637000,"date":"2026-06-01","type":"expense","desc":"淘寶 Taobao ¥200","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":200,"amount":928,"rate":4.64,"note":""},
+  {"id":1748649638000,"date":"2026-06-01","type":"expense","desc":"京東 JD ¥280.55","items":[{"player":"","name":"京東 JD","qty":1}],"rmb":280.55,"amount":1302,"rate":4.64,"note":""},
+  {"id":1748649639000,"date":"2026-06-01","type":"expense","desc":"京東 JD ¥1197","items":[{"player":"","name":"京東 JD","qty":1}],"rmb":1197,"amount":5554,"rate":4.64,"note":""},
+  {"id":1748649640000,"date":"2026-06-01","type":"expense","desc":"微信/拼多多 ¥410.97","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":410.97,"amount":1907,"rate":4.64,"note":""},
+  {"id":1748649641000,"date":"2026-06-02","type":"expense","desc":"淘寶 Taobao ¥21","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":21,"amount":97,"rate":4.62,"note":""},
+  {"id":1748649642000,"date":"2026-06-02","type":"expense","desc":"淘寶 Taobao ¥19","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":19,"amount":88,"rate":4.63,"note":"含退款 -88 元"},
+  {"id":1748649643000,"date":"2026-06-02","type":"expense","desc":"微信/拼多多 ¥9.9","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":9.9,"amount":46,"rate":4.65,"note":""},
+  {"id":1748649644000,"date":"2026-06-02","type":"expense","desc":"微信/拼多多 ¥26.88","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":26.88,"amount":125,"rate":4.65,"note":""},
+  {"id":1748649645000,"date":"2026-06-04","type":"expense","desc":"淘寶 Taobao ¥140","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":140,"amount":651,"rate":4.65,"note":""},
+  {"id":1748649646000,"date":"2026-06-04","type":"expense","desc":"淘寶 Taobao ¥381.1","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":381.1,"amount":1772,"rate":4.65,"note":""},
+  {"id":1748649647000,"date":"2026-06-04","type":"expense","desc":"微信/拼多多 ¥45","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":45,"amount":209,"rate":4.64,"note":"含退款 -211 元"},
+  {"id":1748649648000,"date":"2026-06-04","type":"expense","desc":"微信/拼多多 ¥7.85","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":7.85,"amount":36,"rate":4.59,"note":""},
+  {"id":1748649649000,"date":"2026-06-07","type":"expense","desc":"淘寶 Taobao ¥378.77","items":[{"player":"","name":"淘寶 Taobao","qty":1}],"rmb":378.77,"amount":1766,"rate":4.66,"note":""},
+  {"id":1748649650000,"date":"2026-06-07","type":"expense","desc":"京東 JD ¥391.4","items":[{"player":"","name":"京東 JD","qty":1}],"rmb":391.4,"amount":1825,"rate":4.66,"note":""},
+  {"id":1748649651000,"date":"2026-06-07","type":"expense","desc":"京東 JD ¥129","items":[{"player":"","name":"京東 JD","qty":1}],"rmb":129,"amount":602,"rate":4.67,"note":""},
+  {"id":1748649652000,"date":"2026-06-07","type":"expense","desc":"京東 JD 手續費","items":[{"player":"","name":"京東 JD","qty":1}],"rmb":null,"amount":84,"rate":null,"note":"國外交易手續費"},
+  {"id":1748649653000,"date":"2026-06-07","type":"expense","desc":"京東 JD 手續費","items":[{"player":"","name":"京東 JD","qty":1}],"rmb":null,"amount":56,"rate":null,"note":"國外交易手續費"},
+  {"id":1748649654000,"date":"2026-06-08","type":"expense","desc":"微信/拼多多 ¥7.68","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":7.68,"amount":36,"rate":4.69,"note":""},
+  {"id":1748649655000,"date":"2026-06-08","type":"expense","desc":"微信/拼多多 手續費","items":[{"player":"","name":"微信/拼多多","qty":1}],"rmb":null,"amount":4,"rate":null,"note":"國外交易手續費"}
 ];
 
 function importExpenseData(){
-  const existing = new Set(records.map(r=>r.id));
-  let added = 0;
-  IMPORT_RECORDS.forEach(r=>{
-    if(!existing.has(r.id)){
-      records.push(r);
-      added++;
-    }
-  });
+  const existing=new Set(records.map(r=>r.id));
+  let added=0;
+  IMPORT_RECORDS.forEach(r=>{if(!existing.has(r.id)){records.push(r);added++;}});
   saveData();
-  showToast(`✅ 已匯入 ${added} 筆大陸進貨成本！`);
+  showToast(`✅ 已匯入 ${added} 筆進貨成本！`);
   renderCalendar();
-  // hide the import banner
-  const banner = document.getElementById('import-banner');
+  const banner=document.getElementById('import-banner');
   if(banner) banner.style.display='none';
 }
 
 /* ══ INIT ══ */
 loadData();initCalendar();
 
-// Show import banner if none of our import records exist yet
 setTimeout(()=>{
-  const hasImport = records.some(r=>r.id===1748649600000);
+  const hasImport=records.some(r=>r.id===1748649600000);
   if(!hasImport){
-    const banner = document.getElementById('import-banner');
+    const banner=document.getElementById('import-banner');
     if(banner) banner.style.display='flex';
   }
-}, 100);
+},200);
 </script>
 </body>
 </html>
